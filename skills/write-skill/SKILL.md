@@ -46,7 +46,7 @@ Pick the scope first; it decides the path.
 | Scope | Path | Who sees it |
 |---|---|---|
 | Shared, public: how we build applications and repositories | `skills/<name>/` in [`pitolabs/builder-skills`](https://github.com/pitolabs/builder-skills) (git repo; change it in a worktree, push, then `git pull` in the clone) | every machine that cloned it and linked the skill into the personal folder below; nothing private (hosts, people, keys) |
-| Personal / all projects | `~/.config/opencode/skills/<name>/` (local folder, not a git repo) | OmO via `~/.agents/skills`, Claude Code via `~/.claude/skills`, OpenCode directly — both are symlinks to this folder, so write it once here |
+| Personal / all projects | `~/.config/opencode/skills/<name>/` (local folder, not a git repo) | OmO and omp via `~/.agents/skills`, Claude Code via `~/.claude/skills`, OpenCode directly — both are symlinks to this folder, so write it once here |
 | One project | that repo's existing skill folder — `.agents/skills/` in new repos, `.opencode/skills/` where the repo already uses it | tools that read that folder; a committed `.claude/skills` symlink to it covers Claude Code |
 
 Follow the layout a repo already has rather than adding a second skill folder. A builder-skills skill reaches the
@@ -176,6 +176,7 @@ opencode reload && opencode api GET /api/skill | jq -r '.data[].id'        # Ope
 claude -p x --output-format stream-json --verbose \
   | jq -c 'select(.subtype=="init") | .skills'                            # Claude Code
 omo -p --no-tools 'List every <name> in your <available_skills>.'          # OmO
+omp skill list --json | jq -r '.skills[] | "\(.name) \(.source)"'          # omp
 ```
 
 ## Reviewing an existing skill

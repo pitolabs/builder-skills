@@ -27,7 +27,7 @@ it does the right thing. Their `assets/` are tested starting points for what fai
 | [OpenCode](https://opencode.ai) | `~/.config/opencode/skills/` | `~/.config/opencode/AGENTS.md` | `opencode api GET /api/skill`; `opencode run`, asked for the instructions' title |
 | [Claude Code](https://docs.claude.com/en/docs/claude-code) | `~/.claude/skills/` | `~/.claude/CLAUDE.md` | the `init` event of `claude -p --output-format stream-json`; `claude -p` (needs a login) |
 | [oh-my-openagent](https://github.com/code-yeongyu/oh-my-openagent) (OmO) | `~/.agents/skills/` | `~/.config/opencode/AGENTS.md` | `omo -p`, asked for its skill list and the title |
-| [omp](https://github.com/can1357/oh-my-pi) | `~/.claude/skills/`, `~/.agents/skills/`, `~/.config/opencode/skills/` (its discovery providers) | `~/.config/opencode/AGENTS.md` (its OpenCode provider) | `omp -p`, asked for its skill list and the title |
+| [omp](https://github.com/can1357/oh-my-pi) | `~/.agents/skills/` (and its own `~/.omp/agent/skills/`) | `~/.omp/agent/AGENTS.md` (it reads no other tool's home folder: nothing under `~/.config/opencode` or `~/.claude`) | `omp -p`, asked for its skill list and the title |
 | any other Agent Skills client | its own skills folder | its own global instructions file | link them there; CI checks every `SKILL.md` against the format's rules |
 
 ```text
@@ -55,13 +55,15 @@ git clone https://github.com/pitolabs/builder-skills.git ~/pitolabs/builder-skil
 for s in ~/pitolabs/builder-skills/skills/*/; do
   ln -sfn "${s%/}" ~/.config/opencode/skills/"$(basename "$s")"
 done
-ln -sfn ~/pitolabs/builder-skills/instructions/AGENTS.md ~/.config/opencode/AGENTS.md   # OpenCode, OmO, omp
+ln -sfn ~/pitolabs/builder-skills/instructions/AGENTS.md ~/.config/opencode/AGENTS.md   # OpenCode, OmO
 ln -sfn ~/pitolabs/builder-skills/instructions/AGENTS.md ~/.claude/CLAUDE.md            # Claude Code
+mkdir -p ~/.omp/agent
+ln -sfn ~/pitolabs/builder-skills/instructions/AGENTS.md ~/.omp/agent/AGENTS.md         # omp
 sh ~/pitolabs/builder-skills/scripts/check-load.sh
 ```
 
-`~/.config/opencode/skills` is the personal skill folder here; `~/.agents/skills` and
-`~/.claude/skills` are links to it, so every harness above sees one copy. Without those links, link
+`~/.config/opencode/skills` is the personal skill folder here; `~/.agents/skills` (OmO, omp) and
+`~/.claude/skills` (Claude Code) are links to it, so every harness above sees one copy. Without those links, link
 each skill into each harness's folder. Move an existing `AGENTS.md` or `CLAUDE.md` aside before linking (anything
 machine-specific in it has no place in the shared instructions). Remove an older copy of a skill before linking it.
 The audits need [Bun](https://bun.com), [uv](https://docs.astral.sh/uv/) and [mise](https://mise.jdx.dev)

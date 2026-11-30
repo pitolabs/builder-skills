@@ -10,8 +10,9 @@ instructions in a worktree of builder-skills, never in the file a harness reads.
 ## Skills
 
 Skills live in `~/.config/opencode/skills/<skill-name>/SKILL.md` (YAML frontmatter `name`, `description` saying when
-to use it), loaded by OpenCode, OmO, omp and Claude Code. Those from builder-skills are symlinks into its clone (where
-it is: your machine's section, if any); change them in a worktree of builder-skills, never through the link.
+to use it), loaded by OpenCode, OmO, omp and Claude Code (OmO and omp through `~/.agents/skills`, Claude Code through
+`~/.claude/skills`: links to that folder). Those from builder-skills are symlinks into its clone (where it is: your
+machine's section, if any); change them in a worktree of builder-skills, never through the link.
 
 ## Git repositories: always your own worktree
 
