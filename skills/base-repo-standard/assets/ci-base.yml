@@ -3,6 +3,9 @@
 #     contents: read
 # Every `uses:` is a commit SHA with a `# vX.Y.Z` comment (a tag can be re-pushed; Renovate keeps both current).
 # `cache: false`: mise checks each download against mise.lock, but a restored tool cache would be trusted as-is.
+# `install: false` and the retry step: a runner now and then receives a release asset whose bytes differ from mise.lock
+# (a different hash on each failure, the same URL correct elsewhere); the install is retried with a clean download and
+# the lock check never relaxes. A stale mise.lock still fails, after three tries.
   base:
     runs-on: ubuntu-24.04
     steps:
@@ -13,6 +16,16 @@
       - uses: jdx/mise-action@f5be966e4a917d54244728e6a5fdcd1d93a35e6c # v5.2.6
         with:
           cache: false # tools are verified against mise.lock on every download; a restored cache is not
+          install: false # the next step installs, retried on a bad download
+      - name: mise install --locked (retried on a bad download)
+        run: |
+          for attempt in 1 2 3; do
+            mise install --locked && exit 0
+            echo "::warning::mise install --locked failed (attempt $attempt of 3)"
+            rm -rf "${MISE_DATA_DIR:-$HOME/.local/share/mise}/downloads"
+            [ "$attempt" -lt 3 ] && sleep 10
+          done
+          exit 1
       - run: mise run check:secrets
       - run: mise run check:workflows
         env:

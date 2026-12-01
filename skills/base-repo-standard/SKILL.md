@@ -163,6 +163,12 @@ A PR that bumps a tool in `mise.toml` may arrive without a regenerated `mise.loc
   re-pushed to other commits, so every workflow using them by tag ran new code. Hence SHAs, and digest updates of
   actions that wait for a human.
 - mise trusts a restored tool cache as-is, without the `mise.lock` check; hence `cache: false` on `jdx/mise-action`.
+- GitHub-hosted runners now and then receive a release asset with other bytes than its published digest (November
+  2026: three `base` runs out of about twenty failed `mise install --locked` on one asset, each with a different
+  hash; the same URL downloaded correctly everywhere else, and a re-run passed). mise retries HTTP errors
+  (`http_retries`), not a complete download with the wrong content, and Renovate never re-runs a failed check, so its
+  PR waited for a human. Hence `install: false` on `jdx/mise-action` and the retry step in `assets/ci-base.yml`: three
+  tries of the same verified install, the downloads directory removed between them.
 - Keep `mise.toml` to `[tools]` and `[tasks]`: `[env]`, templates or path versions make mise ask for `mise trust` in
   every clone, in CI and in the audit's copy.
 - actionlint (`rhysd/actionlint`) stalled after 1.7.12 (March 2026): it does not know newer runner labels such as

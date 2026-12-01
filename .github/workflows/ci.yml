@@ -39,6 +39,16 @@ jobs:
       - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
         with:
           cache: false # tools are verified against mise.lock on every download; a restored cache is not
+          install: false # the next step installs, retried on a bad download (base-repo-standard's ci-base.yml says why)
+      - name: mise install --locked (retried on a bad download)
+        run: |
+          for attempt in 1 2 3; do
+            mise install --locked && exit 0
+            echo "::warning::mise install --locked failed (attempt $attempt of 3)"
+            rm -rf "${MISE_DATA_DIR:-$HOME/.local/share/mise}/downloads"
+            [ "$attempt" -lt 3 ] && sleep 10
+          done
+          exit 1
       - run: mise run check:secrets
       - run: mise run check:workflows
         env:
@@ -59,6 +69,16 @@ jobs:
       - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
         with:
           cache: false # privacy-scan.sh runs the gitleaks pinned in mise.toml
+          install: false # the next step installs, retried on a bad download (base-repo-standard's ci-base.yml says why)
+      - name: mise install --locked (retried on a bad download)
+        run: |
+          for attempt in 1 2 3; do
+            mise install --locked && exit 0
+            echo "::warning::mise install --locked failed (attempt $attempt of 3)"
+            rm -rf "${MISE_DATA_DIR:-$HOME/.local/share/mise}/downloads"
+            [ "$attempt" -lt 3 ] && sleep 10
+          done
+          exit 1
       - run: sh scripts/privacy-scan.sh --history
         env:
           PRIVACY_BLOCKLIST_TEXT: ${{ secrets.PRIVACY_BLOCKLIST }}
