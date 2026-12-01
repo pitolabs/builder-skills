@@ -19,6 +19,16 @@ added). Edit through a helper that ignores versions and throws when it changed n
 
 Proof: `bun test test/python-repo-standard.test.ts`.
 
+## CI installs the pinned tools through a retried, verified `mise install`
+
+Every job that needs the tools pinned in `mise.toml`, here and in the templates (`skills/base-repo-standard/assets/ci-base.yml`,
+`skills/public-repo-standard/assets/ci-privacy.yml`), sets `install: false` on `jdx/mise-action` and follows it with the
+step "mise install --locked (retried on a bad download)" from `ci-base.yml`; why is in base-repo-standard's SKILL.md
+(Traps). A new job that needs those tools copies that step. Never drop `--locked` or turn the retry into a skip. A
+change to the step goes into `ci-base.yml` first and into every copy in the same commit.
+
+Proof: `mise run check:workflows` and `bun test test/base-repo-standard.test.ts test/public-repo-standard.test.ts`.
+
 ## Instructions: one shared file
 
 `instructions/AGENTS.md` is read on every machine, either linked as is or with a private section appended after it
