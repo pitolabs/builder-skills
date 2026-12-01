@@ -142,21 +142,22 @@ describe("javascript-repo-standard audit", () => {
 	);
 
 	test(
-		"every bun.lock needs a minimumReleaseAge of at least 3 days in the bunfig.toml next to it",
+		"every bun.lock needs a minimumReleaseAge of at least 259200 seconds, as a number, in the bunfig.toml next to it",
 		() => {
 			const bunfig = (age: string) => `[install]\nexact = true\nminimumReleaseAge = ${age}\n`;
+			const lock = (name: string) =>
+				`{ "lockfileVersion": 1, "workspaces": { "": { "name": "${name}" } }, "packages": {} }\n`;
+			// Nested projects are never installed by the audit, so only the check stands between them and a missing gate:
+			// infra/ has a duration string Bun rejects (it must not read as 3 days), keys/ has no bunfig.toml at all.
 			const nested = audit((dir) => {
 				write(dir, "bunfig.toml", bunfig("259200"));
-				write(dir, "infra/package.json", '{ "name": "infra", "private": true }\n');
-				write(
-					dir,
-					"infra/bun.lock",
-					'{ "lockfileVersion": 1, "workspaces": { "": { "name": "infra" } }, "packages": {} }\n',
-				);
+				write(dir, "infra/bun.lock", lock("infra"));
+				write(dir, "infra/bunfig.toml", bunfig('"3daysbogus"'));
+				write(dir, "keys/bun.lock", lock("keys"));
 			});
 			const check = nested.checks.find((c) => c.id === "pm.release-age");
 			expect(check?.status).toBe("fail");
-			expect(check?.detail).toEndWith(": infra/bun.lock");
+			expect(check?.detail).toEndWith(": infra/bun.lock, keys/bun.lock");
 			const short = audit((dir) => write(dir, "bunfig.toml", bunfig("43200")));
 			expect(status(short, "pm.release-age")).toBe("fail");
 		},

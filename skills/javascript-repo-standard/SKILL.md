@@ -98,6 +98,6 @@ internal dependencies as `"workspace:*"`.
   gate, so a fix published within 3 days fails its lockfile update. To take it now, list the exact versions Bun names
   in `minimumReleaseAgeExcludes` (`["pkg@1.2.3"]`, its fresh dependencies too) and drop them once they are 3 days
   old. Exact-version entries need Bun 1.4.5 or later (1.4.2 ignores them); a bare package name exempts every future
-  version of it, so never use one. Write the gate in seconds: a string with a unit (`"3d"`) is "Invalid Bunfig" before
-  Bun 1.4.5.
+  version of it, so never use one. Write the gate as a number of seconds, the only form the audit accepts: a string
+  with a unit (`"3d"`) is "Invalid Bunfig" before Bun 1.4.5.
 - Auditing the main checkout audits its `HEAD`, which may be behind: pass `--ref origin/main`.
