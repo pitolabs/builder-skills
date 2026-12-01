@@ -21,6 +21,7 @@ worked on the same way. The script checks it; this file says how to read the res
 |---|---|
 | **Bun** is the package manager: `bun.lock` committed, `"packageManager": "bun@x.y.z"`, no other lockfile, CI installs with `bun install --frozen-lockfile` | one tool, fast installs, a lockfile everyone and CI share |
 | Exact versions (`bunfig.toml`: `[install] exact = true`) | the same Biome, TypeScript and turbo on every machine |
+| New npm versions wait 3 days (`bunfig.toml`: `[install] minimumReleaseAge = 259200`), with a `bunfig.toml` next to every `bun.lock` | Renovate's lockfile refresh deletes `bun.lock`, runs `bun install` and merges itself with no age gate of its own: without this, versions a few hours old, transitive ones included, reach the default branch unreviewed. The 3 days give a malicious or broken release time to be found and pulled, as Renovate's own npm hold does for direct updates. Bun reads only the `bunfig.toml` where it runs, so a project in `infra/` with its own `bun.lock` needs its own |
 | **Biome** formats and lints, run only through `scripts/biome.sh` | `bunx`/`npx biome` download an unrelated npm package named `biome`; `npm exec`, a bare `biome` and `bun run biome` fall back to whatever Biome is on PATH, at another version |
 | A pre-commit hook, turned on by `bun install` | staged files are committed formatted |
 | The hook never commits an unstaged edit | a formatter that re-stages a whole file commits what you had not staged (cases `AM`, `MM`, `RM`) |
@@ -92,4 +93,11 @@ internal dependencies as `"workspace:*"`.
   to the newest, so CI stops testing the floor and the types accept APIs that break consumers on it. Close it; import
   the built entry points on a Node matrix (the floor exactly, the current LTS, the newest) and cap `@types/node` at the
   floor's major with an `allowedVersions` rule in `renovate.json`.
+- `minimumReleaseAge` blocks a version younger than the gate even when asked for exactly ("blocked by
+  minimum-release-age"), and so do a fresh release's own fresh dependencies. Renovate's `security` PRs have no age
+  gate, so a fix published within 3 days fails its lockfile update. To take it now, list the exact versions Bun names
+  in `minimumReleaseAgeExcludes` (`["pkg@1.2.3"]`, its fresh dependencies too) and drop them once they are 3 days
+  old. Exact-version entries need Bun 1.4.5 or later (1.4.2 ignores them); a bare package name exempts every future
+  version of it, so never use one. Write the gate in seconds: a string with a unit (`"3d"`) is "Invalid Bunfig" before
+  Bun 1.4.5.
 - Auditing the main checkout audits its `HEAD`, which may be behind: pass `--ref origin/main`.

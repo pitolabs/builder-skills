@@ -142,6 +142,28 @@ describe("javascript-repo-standard audit", () => {
 	);
 
 	test(
+		"every bun.lock needs a minimumReleaseAge of at least 3 days in the bunfig.toml next to it",
+		() => {
+			const bunfig = (age: string) => `[install]\nexact = true\nminimumReleaseAge = ${age}\n`;
+			const nested = audit((dir) => {
+				write(dir, "bunfig.toml", bunfig("259200"));
+				write(dir, "infra/package.json", '{ "name": "infra", "private": true }\n');
+				write(
+					dir,
+					"infra/bun.lock",
+					'{ "lockfileVersion": 1, "workspaces": { "": { "name": "infra" } }, "packages": {} }\n',
+				);
+			});
+			const check = nested.checks.find((c) => c.id === "pm.release-age");
+			expect(check?.status).toBe("fail");
+			expect(check?.detail).toEndWith(": infra/bun.lock");
+			const short = audit((dir) => write(dir, "bunfig.toml", bunfig("43200")));
+			expect(status(short, "pm.release-age")).toBe("fail");
+		},
+		TIMEOUT,
+	);
+
+	test(
 		"a CI that only formats (--write) does not refuse unformatted code",
 		() => {
 			const r = audit((dir) => {

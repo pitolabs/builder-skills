@@ -184,6 +184,51 @@ if (looseOther.length)
 		"exact versions everywhere: bunfig.toml [install] exact = true",
 	);
 
+// --- release age ----------------------------------------------------------------------------------------------------
+// Renovate's lockfile refresh deletes bun.lock, runs `bun install` where it was and merges itself on green CI, with no
+// age gate of its own: Bun's minimumReleaseAge is what keeps hours-old versions, transitive ones included, out. Bun
+// reads only the bunfig.toml of the directory it runs in, so every bun.lock needs one next to it.
+const MIN_RELEASE_AGE = 3 * 86_400;
+const UNIT_SECONDS: Record<string, number> = { s: 1, m: 60, h: 3_600, d: 86_400, w: 604_800 };
+/** Seconds from a bunfig.toml value: a number of seconds, or a string such as "3d", "12 hours", "2 weeks". */
+function ageSeconds(raw: string): number | undefined {
+	const text = raw.trim().replace(/^"(.*)"$/, "$1");
+	const m = /^(\d+(?:\.\d+)?)\s*([a-z]*)$/i.exec(text.trim());
+	if (!m) return undefined;
+	const unit = m[2].toLowerCase();
+	const factor = unit === "" ? 1 : unit.startsWith("min") ? 60 : UNIT_SECONDS[unit[0]];
+	return factor === undefined ? undefined : Number(m[1]) * factor;
+}
+/** install.minimumReleaseAge from a bunfig.toml, in seconds; undefined when absent or unreadable. */
+function releaseAge(bunfig: string): number | undefined {
+	let table = "";
+	for (const line of bunfig.split("\n")) {
+		const header = /^\s*\[([^\]]+)\]/.exec(line);
+		if (header) {
+			table = header[1].trim();
+			continue;
+		}
+		const kv = /^\s*([\w.]+)\s*=\s*("[^"]*"|[^#\s]+)/.exec(line);
+		if (kv && [table, kv[1]].filter(Boolean).join(".") === "install.minimumReleaseAge") return ageSeconds(kv[2]);
+	}
+	return undefined;
+}
+const lockDirs = [...tracked].filter((f) => f === "bun.lock" || f.endsWith("/bun.lock")).map((f) => dirname(f));
+const ungated = lockDirs.filter((d) => {
+	const file = join(top, d, "bunfig.toml");
+	const age = existsSync(file) ? releaseAge(readFileSync(file, "utf8")) : undefined;
+	return age === undefined || age < MIN_RELEASE_AGE;
+});
+if (!lockDirs.length) add("pm.release-age", "skip", "no bun.lock");
+else if (ungated.length)
+	add(
+		"pm.release-age",
+		"fail",
+		`no minimumReleaseAge of at least 3 days for: ${ungated.map((d) => join(d, "bun.lock")).join(", ")}`,
+		"a bunfig.toml next to each bun.lock with [install] minimumReleaseAge = 259200 (assets/bunfig.toml)",
+	);
+else add("pm.release-age", "pass", `new npm versions wait at least 3 days (${lockDirs.length} bun.lock)`);
+
 // --- Biome ----------------------------------------------------------------------------------------------------------
 const biomeVersion = devDeps["@biomejs/biome"];
 if (biomeVersion) add("biome.dependency", "pass", `@biomejs/biome ${biomeVersion} in devDependencies`);

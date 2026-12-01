@@ -45,20 +45,22 @@ Every repository follows `base-repo-standard` (Renovate on the shared `pitolabs/
 alerts, SHA-pinned actions with read-only permissions, the `base` CI job running the mise-pinned gitleaks, jactionlint,
 zizmor, shellcheck and osv-scanner, and a gitleaks pre-commit), plus the standard for each language its projects use,
 wherever they sit (a project only in a subdirectory gets a root Bun workspace or a root `pyproject.toml`):
-`javascript-repo-standard` (Bun, a pinned Biome, Turborepo in a workspace) or `python-repo-standard` (uv, a pinned
-Ruff), all from builder-skills. When you create or adopt a repository, or change its package manager, formatter,
-pre-commit hook, CI, tool pins or Renovate config, use the matching skills and run their audits; they must pass before
-you push. Do not bring in another package manager, formatter, tool manager or dependency bot. Renovate's `:automerge`
-preset is part of the standard (every update but majors and re-pushed actions or release assets merges on green CI)
-and requires CI that runs the repository's tests on pull requests. A repository that is public, or about to be, also
-follows `public-repo-standard`. The org requires two-factor authentication for everyone.
+`javascript-repo-standard` (Bun with a three-day release-age gate, a pinned Biome, Turborepo in a workspace) or
+`python-repo-standard` (uv, a pinned Ruff), all from builder-skills. When you create or adopt a repository, or change
+its package manager, formatter, pre-commit hook, CI, tool pins or Renovate config, use the matching skills and run
+their audits; they must pass before you push. Do not bring in another package manager, formatter, tool manager or
+dependency bot. Renovate's `:automerge` preset is part of the standard (every update but majors and re-pushed actions
+or release assets merges on green CI) and requires CI that runs the repository's tests on pull requests. A repository
+that is public, or about to be, also follows `public-repo-standard`. The org requires two-factor authentication for
+everyone.
 
 Actions minutes in private repositories are paid (GitHub Free includes $12 a month for the whole org), so CI there
-runs only when it has to. Renovate acts only on Monday to Wednesday (UTC), with the updates that merge themselves in
-one PR per repository: on other days it leaves its PRs alone, so do not wait for one to merge (its rebase checkbox
-acts at once); `default.json` and `automerge.json` in `pitolabs/renovate-config` decide this. Every workflow of a
-private repository that runs on `pull_request` has a workflow-level `concurrency:` that cancels the run a newer push
-supersedes (the block is in base-repo-standard, step 4); a new workflow gets it too. Proof:
+runs only when it has to. Renovate acts only on Monday to Wednesday (UTC), and refreshes lockfiles only on Mondays,
+with the updates that merge themselves in one PR per repository: on other days it leaves its PRs alone, so do not wait
+for one to merge (its rebase checkbox acts at once); `default.json` and `automerge.json` in `pitolabs/renovate-config`
+decide this. Every workflow of a private repository that runs on `pull_request` has a workflow-level `concurrency:`
+that cancels the run a newer push supersedes (the block is in base-repo-standard, step 4); a new workflow gets it too.
+Proof:
 `bun ~/.config/opencode/skills/base-repo-standard/scripts/audit.ts <repo> --working-tree` (check `ci.concurrency`).
 
 When you write a script (a tool, a helper an image runs, anything beyond a few lines of shell), write it in TypeScript

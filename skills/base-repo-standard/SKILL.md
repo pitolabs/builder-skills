@@ -23,7 +23,7 @@ the result and fix it.
 | Rule | Why |
 |---|---|
 | `renovate.json` extends `local>pitolabs/renovate-config` | one dependency policy for every repository, changed in one place (the preset repository's README says what it sets) |
-| `renovate.json` also extends `local>pitolabs/renovate-config:automerge`, and CI runs the repository's tests on pull requests | every update but majors and re-pushed actions or release assets (minor, patch, pin, Docker digest, 0.x included) and the weekly lockfile refresh merge themselves on green CI, so PRs do not pile up; green CI means something only if the tests run on the PR |
+| `renovate.json` also extends `local>pitolabs/renovate-config:automerge`, and CI runs the repository's tests on pull requests | every update but majors and re-pushed actions or release assets (minor, patch, pin, Docker digest, 0.x included) and the Monday lockfile refresh merge themselves on green CI, so PRs do not pile up; green CI means something only if the tests run on the PR |
 | Dependabot alerts on | GitHub's advisory feed; Renovate reads it (`vulnerabilityAlerts`) and opens the fix at once, outside its schedule and hourly limit |
 | Workflows: top-level `permissions: contents: read`, every `uses:` a commit SHA with a `# vX.Y.Z` comment, `persist-credentials: false` on checkouts | a compromised step gets a read-only token; a tag can be moved to other code, a SHA cannot; a persisted token sits in `.git/config` for every later step |
 | `mise.toml` pins gitleaks, jactionlint, zizmor, shellcheck and osv-scanner; `mise.lock` holds each download's sha256 per platform | the same binaries on every machine and in CI; a download that differs from the lock fails instead of running |
@@ -98,7 +98,7 @@ requires every `pull_request` workflow to cancel the run a newer push supersedes
      [[IgnoredVulns]]
      id = "GHSA-xxxx-xxxx-xxxx"
      ignoreUntil = 2026-12-05 # at most 90 days ahead
-     reason = "transitive via @pulumi/pulumi; weekly lockFileMaintenance PR pending"
+     reason = "transitive via @pulumi/pulumi; Monday lockFileMaintenance PR pending"
      ```
 
    - **zizmor:** fix the workflow; a finding that is accepted goes in `.github/zizmor.yml` under
@@ -119,10 +119,13 @@ assets (same tag, new content: an upstream re-push) `upstream-repush` and never 
 updates are routine (official images are rebuilt under the same tag for base-image patches) and merge with the rest.
 Digest updates and the lockfile refresh have no release date at Renovate's branch stage, so the preset makes their age
 check `timestamp-optional` and gives the refresh no age gate; otherwise `renovate/stability-days` stays pending for
-ever and they never merge. Repository-specific managers and groups stay in the repository's `renovate.json`.
+ever and they never merge. The refresh re-resolves every transitive version, hours-old ones included, and merges
+itself: the package manager's own age gate, set by the language standard, is what holds those back
+(javascript-repo-standard: Bun's `minimumReleaseAge`). Repository-specific managers and groups stay in the
+repository's `renovate.json`.
 
 **Automerge is part of the standard**, in `extends`: `local>pitolabs/renovate-config:automerge`. Minor, patch, pin,
-digest-pin and Docker digest updates, 0.x dependencies like any other, and the weekly lockfile refresh merge once CI is
+digest-pin and Docker digest updates, 0.x dependencies like any other, and the Monday lockfile refresh merge once CI is
 green, so these PRs do not pile up; majors and `upstream-repush` digests wait for a human. CI is the only gate before
 the merge, so it is only safe where CI runs the repository's tests on pull requests: the audit fails without the tests
 as well as without the preset; add the tests to CI first. What merges itself goes in one PR per repository,
@@ -140,6 +143,10 @@ are brought up to date and wait for the next run. A PR therefore needs two runs 
 update it and one after its CI is green: with Monday and Tuesday only, PRs opened on Tuesday evening waited a week.
 To run it now, tick the checkbox at the bottom of the Dependency Dashboard issue (inside the window); outside it, only
 a PR's own rebase checkbox makes Renovate update and merge that PR.
+
+The lockfile refresh runs only on Mondays (`lockFileMaintenance.schedule`). Each refresh merges itself, and the next
+run inside its schedule opens another as soon as anything in the tree has a newer release: on Monday to Wednesday, one
+private repository merged five in under a day, over a third of its CI minutes. Monday alone gives one or two a week.
 
 A PR that bumps a tool in `mise.toml` may arrive without a regenerated `mise.lock`; the `base` job then fails at
 `mise install --locked` (red, never an unverified binary). Check out the branch, run the `mise lock` line, push.
