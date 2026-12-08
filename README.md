@@ -1,6 +1,6 @@
 # builder-skills
 
-The Tito agent: its instructions and its skills, the same on a developer's machine and in Tito.
+Agent instructions and skills, the same on every machine that runs our agents.
 [`instructions/AGENTS.md`](instructions/AGENTS.md) is the agent's global instructions (how it works in any
 repository, how it proposes options): what holds on every machine. The skills are folders with a `SKILL.md` in the
 open [Agent Skills](https://agentskills.io/specification) format, so any harness that reads that format can load them.

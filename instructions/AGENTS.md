@@ -1,18 +1,10 @@
-# Tito agent: instructions
+# Shared agent instructions
 
-These are the agent's global instructions, the same on a developer's machine, in a remote development container and
-in Tito: what holds in every environment. They live in `instructions/AGENTS.md` of
-[builder-skills](https://github.com/pitolabs/builder-skills), which is public. A machine may add a section of its own
-after them (where things are, what that machine has and lacks, how these instructions reach it), kept in a private
-repository; when it does, that section is the last one here and says where it comes from. Change these shared
-instructions in a worktree of builder-skills, never in the file a harness reads.
-
-## Skills
-
-Skills live in `~/.config/opencode/skills/<skill-name>/SKILL.md` (YAML frontmatter `name`, `description` saying when
-to use it), loaded by OpenCode, OmO, omp and Claude Code (OmO and omp through `~/.agents/skills`, Claude Code through
-`~/.claude/skills`: links to that folder). Those from builder-skills are symlinks into its clone (where it is: your
-machine's section, if any); change them in a worktree of builder-skills, never through the link.
+What holds in every environment: a developer's machine, a remote development container, an agent service. These
+instructions and the skills they name live in [builder-skills](https://github.com/pitolabs/builder-skills), which is
+public (`instructions/AGENTS.md`, `skills/<name>/`). A machine may add a section of its own after them, kept in a
+private repository; it is the last section here and says where things are on that machine. Change these instructions
+or a skill in a worktree of builder-skills, never in the file or folder a harness reads.
 
 ## Git repositories: always your own worktree
 
@@ -41,27 +33,12 @@ cd ../<repo>-<task>   # then the repo's own setup (bun install, sh scripts/setup
 
 ## Repository standard
 
-Every repository follows `base-repo-standard` (Renovate on the shared `pitolabs/renovate-config` preset, Dependabot
-alerts, SHA-pinned actions with read-only permissions, the `base` CI job running the mise-pinned gitleaks, jactionlint,
-zizmor, shellcheck and osv-scanner, and a gitleaks pre-commit), plus the standard for each language its projects use,
-wherever they sit (a project only in a subdirectory gets a root Bun workspace or a root `pyproject.toml`):
-`javascript-repo-standard` (Bun with a three-day release-age gate, a pinned Biome, Turborepo in a workspace) or
-`python-repo-standard` (uv, a pinned Ruff), all from builder-skills. When you create or adopt a repository, or change
-its package manager, formatter, pre-commit hook, CI, tool pins or Renovate config, use the matching skills and run
-their audits; they must pass before you push. Do not bring in another package manager, formatter, tool manager or
-dependency bot. Renovate's `:automerge` preset is part of the standard (every update but majors and re-pushed actions
-or release assets merges on green CI) and requires CI that runs the repository's tests on pull requests. A repository
-that is public, or about to be, also follows `public-repo-standard`. The org requires two-factor authentication for
-everyone.
-
-Actions minutes in private repositories are paid (GitHub Free includes $12 a month for the whole org), so CI there
-runs only when it has to. Renovate acts only on Monday to Wednesday (UTC), and refreshes lockfiles only on Mondays,
-with the updates that merge themselves in one PR per repository: on other days it leaves its PRs alone, so do not wait
-for one to merge (its rebase checkbox acts at once); `default.json` and `automerge.json` in `pitolabs/renovate-config`
-decide this. Every workflow of a private repository that runs on `pull_request` has a workflow-level `concurrency:`
-that cancels the run a newer push supersedes (the block is in base-repo-standard, step 4); a new workflow gets it too.
-Proof:
-`bun ~/.config/opencode/skills/base-repo-standard/scripts/audit.ts <repo> --working-tree` (check `ci.concurrency`).
+Every repository follows `base-repo-standard`, plus the standard for each language its projects use, wherever they
+sit (a project only in a subdirectory gets a root Bun workspace or a root `pyproject.toml`):
+`javascript-repo-standard` or `python-repo-standard`. A repository that is public, or about to be, also follows
+`public-repo-standard`. When you create or adopt a repository, or change its package manager, formatter, pre-commit
+hook, CI, tool pins or Renovate config, use the matching skills and run their audits; they must pass before you
+push. Do not bring in another package manager, formatter, tool manager or dependency bot.
 
 When you write a script (a tool, a helper an image runs, anything beyond a few lines of shell), write it in TypeScript
 run by Bun, not Python. Exception: inside an image that already ships Node, use that Node when it runs the script
@@ -105,56 +82,23 @@ blocklist; they do not see what a person did or how our systems are built. That 
 ## Scripts that call tools: every `await` must settle
 
 A harness that runs code you write with tools inside it (OpenCode's `execute` script, an eval cell) waits for every
-`await` in it, and the turn shows "running" until the script ends: one promise that never settles holds the session
-until someone stops it, and nothing reports an error (seen: a session sat 36 minutes on `await new Promise(r=>r)`,
-written before its tool calls, which never ran).
+`await` in it: one promise that never settles holds the session until someone stops it, and nothing reports an error.
 
-- Every `await` is a tool call or a promise that settles by itself. Never a placeholder, a `new Promise` whose
-  executor never calls `resolve`/`reject`, or a wait for an event nothing will send. To pause, use a bounded timer:
-  `await new Promise((r) => setTimeout(r, ms))`.
+- Every `await` is a tool call or a promise that settles by itself: never a placeholder or a `new Promise` nothing
+  resolves. To pause, use a bounded timer: `await new Promise((r) => setTimeout(r, ms))`.
 - A wait the tool itself does not bound gets its own timeout: `Promise.race` with a `setTimeout` that rejects.
-- Before you send a script, read it once for an `await` that does not belong there.
-- A script running longer than its tool calls should: look at what it waits on (the server's processes or logs, the
-  script's code) before you blame the server or wait more.
-
-## Websites that block automation: CloakBrowser
-
-A site that refuses an automated browser, or sits behind bot protection (a challenge page, a CAPTCHA wall, an empty
-page or an "access denied" where a person gets content), is opened in
-[CloakBrowser](https://github.com/CloakHQ/CloakBrowser): a Chromium with source-level fingerprint patches, driven over
-CDP like any Chromium. Use its latest release (the free license always downloads the newest build). Every launch
-needs a license key; a free key allows one session at a time, so stop the browser when the task is done to release it.
-How to start it and where its key is: your machine's section. Static pages and APIs do not need it: read them directly.
-
-## Obsidian vaults synced by LiveSync
-
-A vault has several copies (phone, Mac, server volumes) that LiveSync keeps in step through CouchDB. LiveSync has no
-version check, so two writers of one file can lose an edit: write a change on one copy only, never the same change by
-hand on another, and after editing check that the other copy received it. When your copy syncs, and where it is:
-your machine's section.
+- A script running longer than its tool calls should: look at what it waits on before you blame the server or wait
+  more.
 
 ## Proposing solutions
 
 When offering fixes, options or a plan:
 
-- Label each option with a letter (A, B, C, …), so it can be referred to ("go with B"). Keep the same letter wherever
-  the option appears: the table, the recommendation, later messages. Even a single option, or options in separate
-  tables, get letters (the next table goes on with the next letter, never starting again at A).
-- For each option, give a confidence level (%) that it solves the problem, and say what that
-  number rests on: tested here, read in code or docs, or inferred.
-- End with one recommendation, by its letter, its confidence, and what would raise it.
-- Don't present an option below ~90% as settled when more research could raise it. Keep
-  researching first.
-- On a long-running task you may stop to check in before reaching that bar. If you do, say so,
-  name the research that would raise confidence, and recommend continuing it rather than
-  deciding now.
-
-Example:
-
-| Option | Confidence | Based on |
-|---|---|---|
-| A: raise timeout to 1800 s | 95% | reproduced and fixed locally |
-| B: switch Claude to `/v1/messages` | 85% | tested on small context only |
-
-Recommendation: B, then A as a fallback (85%). Testing B on a ~300k-token session would raise this
-to ~95%; I suggest doing that before rollout.
+- Label each option with a letter (A, B, C, …) and keep that letter wherever the option appears, later messages
+  included. A single option gets a letter too, and a later table goes on with the next letter.
+- For each option, give a confidence level (%) that it solves the problem, and say what that number rests on:
+  tested here, read in code or docs, or inferred.
+- End with one recommendation: its letter, its confidence, and what would raise it.
+- Do not present an option below ~90% as settled when more research could raise it: research first. On a long task
+  you may check in before that bar; say so, name the research that would raise confidence, and recommend
+  continuing it.
