@@ -21,8 +21,10 @@ cd ../<repo>-<task>   # then the repo's own setup (bun install, sh scripts/setup
 - Edit, test, commit and deploy only from that worktree. Rebase on `origin/<default-branch>` before you deploy or
   push, so you ship the latest default branch plus your change and nothing else.
 - Your harness may start the session in a worktree it made for it (your machine's section says when): that worktree
-  is yours, so work there and do not add another. In a linked worktree, `git rev-parse --git-dir` and
-  `git rev-parse --git-common-dir` differ.
+  is yours, so work there and do not add another. `git rev-parse --path-format=absolute --git-dir --git-common-dir`
+  prints two different paths only in a linked worktree (without `--path-format=absolute` they also differ in a
+  subfolder of the main checkout). That proves a linked worktree, not that it is yours: it is yours when the session
+  started in it, or you made it.
 - Never edit, stash, check out, reset or clean files in a checkout that is not yours (the main one included): what
   looks like leftovers may be another agent's work in progress. Read-only commands there (status, diff, log) are
   fine.
