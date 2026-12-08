@@ -2,12 +2,24 @@
 
 ## This repository is public
 
-Everything here is published, the instructions included, and the history keeps what a later commit removes. The rule
-is the section "Public repositories: nothing personal, nothing internal" of `instructions/AGENTS.md`: no person, what
-they did or when; no host, secret location, private tool or how a server is locked down. What one machine needs
-(paths, installed tools, where repositories go) is not shared either: it lives in a private repository, which adds it
-after `instructions/AGENTS.md` on that machine. Here goes only what holds everywhere. The privacy hooks catch secrets
-and blocklisted strings only: read the staged diff yourself before committing.
+A push publishes at once, on any branch, and a later commit that removes something leaves it in the history. The
+privacy hooks (`scripts/privacy-scan.sh`) refuse known secret formats and the exact strings on the personal
+blocklist; they do not see what a person did or how our systems are built. That judgement is yours:
+
+- **Nothing about a person:** names, contacts, what someone bought, searched for, said, earns or suffers from, where
+  they live or work, whose session something happened in. A lesson from a session goes in as the rule and a neutral
+  example ("a session sat 36 minutes on …"), never as the story (who, what they were doing, the date).
+- **Nothing internal:** host names and addresses, where secrets and keys are kept, the names and interfaces of private
+  tools and services, how servers and containers are locked down, backup schedules. They belong in the `AGENTS.md` of
+  the private repository that owns them.
+- Examples use neutral names (`example.com`, `<dev>`, `my-app`).
+- Before committing, read the staged diff once against this list, as you would for a secret. Something already
+  pushed: remove it in a new commit and tell the developer; rewriting public history is their call.
+
+This section is `skills/public-repo-standard/assets/agents-public.md`, which every public repository's `AGENTS.md`
+carries (the audit's `files.agents-rule`): change it there and copy it here and into those repositories. Also kept
+out of here: what one machine needs (paths, installed tools, where repositories go), which a private repository adds
+after `instructions/AGENTS.md` on that machine.
 
 ## Tests that edit a template asset
 
@@ -35,5 +47,9 @@ Proof: `mise run check:workflows` and `bun test test/base-repo-standard.test.ts 
 (the title must stay its first line: `scripts/check-load.sh` asks each harness for it, and a machine's own section is
 checked with `sh scripts/check-load.sh "<its heading>"`). Nothing here may describe one machine; when a shared rule
 needs a machine's detail, it says "your machine's section" instead.
+
+It holds only what every agent needs in any repository on any machine (today: worktrees, English names, AGENTS.md
+kept with the mechanism, how to propose options), since every harness loads all of it into every session. A rule for
+one kind of repository or task goes into the skill that covers it, or into that repository's `AGENTS.md`.
 
 Proof: `sh scripts/check-load.sh` on the machine.

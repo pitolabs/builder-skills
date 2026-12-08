@@ -1,10 +1,10 @@
 # Shared agent instructions
 
 What holds in every environment: a developer's machine, a remote development container, an agent service. These
-instructions and the skills they name live in [builder-skills](https://github.com/pitolabs/builder-skills), which is
-public (`instructions/AGENTS.md`, `skills/<name>/`). A machine may add a section of its own after them, kept in a
-private repository; it is the last section here and says where things are on that machine. Change these instructions
-or a skill in a worktree of builder-skills, never in the file or folder a harness reads.
+instructions live in [builder-skills](https://github.com/pitolabs/builder-skills) (`instructions/AGENTS.md`, public),
+next to the shared skills (`skills/<name>/`). A machine may add a section of its own after them, kept in a private
+repository; it is the last section here and says where things are on that machine. Change these instructions or a
+skill in a worktree of builder-skills, never in the file or folder a harness reads.
 
 ## Git repositories: always your own worktree
 
@@ -20,29 +20,19 @@ cd ../<repo>-<task>   # then the repo's own setup (bun install, sh scripts/setup
 
 - Edit, test, commit and deploy only from that worktree. Rebase on `origin/<default-branch>` before you deploy or
   push, so you ship the latest default branch plus your change and nothing else.
-- Never edit, stash, check out, reset or clean files in a checkout you did not create (the main one included):
-  what looks like leftovers may be another agent's work in progress. Read-only commands there (status, diff, log)
-  are fine.
-- When done: push (`git push origin <task>:<default-branch>`, or open a PR), then
-  `git worktree remove ../<repo>-<task>` and delete the branch.
+- Your harness may start the session in a worktree it made for it (your machine's section says when): that worktree
+  is yours, so work there and do not add another. In a linked worktree, `git rev-parse --git-dir` and
+  `git rev-parse --git-common-dir` differ.
+- Never edit, stash, check out, reset or clean files in a checkout that is not yours (the main one included): what
+  looks like leftovers may be another agent's work in progress. Read-only commands there (status, diff, log) are
+  fine.
+- When done: push (`git push origin <task>:<default-branch>`, or open a PR), then `git worktree remove ../<repo>-<task>`
+  and delete the branch. A worktree your harness made is removed through the harness.
 - Read-only investigation (reading code, logs, running nothing that writes) needs no worktree. But a checkout you
   only read may be behind `origin`, and so is the `AGENTS.md` loaded from it: `git fetch origin` and read from
   `origin/<default-branch>` (`git show origin/main:<file>`, `git log origin/main`) before answering from it, and
   never say something is not in a repository before checking there.
 - A repository's own AGENTS.md may add setup steps (e.g. which install turns on its hooks); it does not lift this rule.
-
-## Repository standard
-
-Every repository follows `base-repo-standard`, plus the standard for each language its projects use, wherever they
-sit (a project only in a subdirectory gets a root Bun workspace or a root `pyproject.toml`):
-`javascript-repo-standard` or `python-repo-standard`. A repository that is public, or about to be, also follows
-`public-repo-standard`. When you create or adopt a repository, or change its package manager, formatter, pre-commit
-hook, CI, tool pins or Renovate config, use the matching skills and run their audits; they must pass before you
-push. Do not bring in another package manager, formatter, tool manager or dependency bot.
-
-When you write a script (a tool, a helper an image runs, anything beyond a few lines of shell), write it in TypeScript
-run by Bun, not Python. Exception: inside an image that already ships Node, use that Node when it runs the script
-(test it with that image's `node`: older versions and non-erasable syntax fail), so the image gets no second runtime.
 
 ## Names in English
 
@@ -61,34 +51,6 @@ deliverable, in the same commit or PR: what exists and where, the rule a later c
 scenario in …"), and the command that proves it. A plan lists this as a step with the text to add; it is not
 documentation cleanup for afterwards. Do not restate what code or CI already says; name the file that decides. An
 `AGENTS.md` that still describes the old flow is a rule the next agent executes.
-
-## Public repositories: nothing personal, nothing internal
-
-Some repositories are public, builder-skills among them, and so are these instructions (`gh repo view <owner>/<repo>
---json visibility` says which). A push there publishes at once, on any branch, and a later fix leaves it in the
-history. The privacy hooks of `public-repo-standard` refuse known secret formats and the exact strings on the personal
-blocklist; they do not see what a person did or how our systems are built. That judgement is yours:
-
-- **Nothing about a person:** names, contacts, what someone bought, searched for, said, earns or suffers from, where
-  they live or work, whose session something happened in. A lesson from a session goes in as the rule and a neutral
-  example ("a session sat 36 minutes on …"), never as the story (who, what they were doing, the date).
-- **Nothing internal:** host names and addresses, where secrets and keys are kept, the names and interfaces of private
-  tools and services, how servers and containers are locked down, backup schedules. They belong in the `AGENTS.md` of
-  the private repository that owns them.
-- Examples use neutral names (`example.com`, `<dev>`, `my-app`).
-- Before committing to a public repository, read the staged diff once against this list, as you would for a secret.
-  Something already pushed: remove it in a new commit and tell the developer; rewriting public history is their call.
-
-## Scripts that call tools: every `await` must settle
-
-A harness that runs code you write with tools inside it (OpenCode's `execute` script, an eval cell) waits for every
-`await` in it: one promise that never settles holds the session until someone stops it, and nothing reports an error.
-
-- Every `await` is a tool call or a promise that settles by itself: never a placeholder or a `new Promise` nothing
-  resolves. To pause, use a bounded timer: `await new Promise((r) => setTimeout(r, ms))`.
-- A wait the tool itself does not bound gets its own timeout: `Promise.race` with a `setTimeout` that rejects.
-- A script running longer than its tool calls should: look at what it waits on before you blame the server or wait
-  more.
 
 ## Proposing solutions
 

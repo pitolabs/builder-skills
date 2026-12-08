@@ -53,6 +53,7 @@ function audit(mutate: (dir: string) => void = () => {}, history: (dir: string) 
 		for (const f of ["mise.toml", "mise.lock"]) cpSync(join(BASE_ASSETS, f), join(dir, f));
 		write(dir, ".github/workflows/ci.yml", ciWorkflow());
 		write(dir, "README.md", "# fixture\n");
+		write(dir, "AGENTS.md", `# AGENTS.md\n\n${readFileSync(join(ASSETS, "agents-public.md"), "utf8")}`);
 		mutate(dir);
 		sh(["git", "init", "-q", "-b", "main"], dir);
 		sh(["git", "config", "user.email", NOREPLY], dir);
@@ -225,6 +226,16 @@ describe("public-repo-standard audit", () => {
 			);
 			expect(check(r, "ci.history-scan")?.status).toBe("fail");
 			expect(check(r, "ci.history-scan")?.detail).toContain("fetch-depth");
+		},
+		TIMEOUT,
+	);
+
+	test(
+		"an AGENTS.md without the public section leaves agents blind to what the hooks cannot see",
+		() => {
+			const r = audit((dir) => write(dir, "AGENTS.md", "# AGENTS.md\n\n## Build\n\nRun `bun test`.\n"));
+			expect(check(r, "files.agents-rule")?.status).toBe("fail");
+			expect(failing(r)).toEqual([expect.stringContaining("files.agents-rule")]);
 		},
 		TIMEOUT,
 	);

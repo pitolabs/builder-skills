@@ -139,6 +139,17 @@ add(
 	policy ? `${policy} present` : "no SECURITY.md: a reporter finds no private channel and opens a public issue",
 	"copy assets/SECURITY.md",
 );
+// What no hook sees (a person's story, how our systems are built) is the agent's judgement: AGENTS.md carries the rule.
+const agentsRule = readFileSync(join(ASSETS, "agents-public.md"), "utf8").split("\n", 1)[0];
+const hasAgentsRule = tracked.has("AGENTS.md") && textOf("AGENTS.md").split("\n").includes(agentsRule);
+add(
+	"files.agents-rule",
+	hasAgentsRule ? "pass" : "fail",
+	hasAgentsRule
+		? `AGENTS.md has "${agentsRule}"`
+		: `AGENTS.md lacks "${agentsRule}": an agent committing here is never told what the hooks cannot see`,
+	"add assets/agents-public.md as a section of AGENTS.md",
+);
 
 // --- CI backstop ----------------------------------------------------------------------------------------------------
 const ciFiles = [...tracked].filter((f) => /^\.github\/workflows\/[^/]+\.ya?ml$/.test(f));

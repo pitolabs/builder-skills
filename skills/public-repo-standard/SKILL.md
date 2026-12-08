@@ -28,6 +28,7 @@ is what runs **before** the push:
 | CI job: `privacy-scan.sh --history` | after the push | anything a machine without the hooks pushed; new rules on old history | backstop |
 | CodeQL default setup (free on public repositories) | every push | injection and dataflow bugs in TS/Python and in workflows | backstop |
 | `SECURITY.md` + private vulnerability reporting | always | gives reporters a private channel (OSPS Baseline VM-02/VM-03) | contact |
+| `AGENTS.md` section "This repository is public" (`assets/agents-public.md`) | every agent session in the repository | what no scanner sees: a person's story, how our systems are built | the agent's judgement |
 
 `privacy-scan.sh` runs three checks, and nothing it prints shows a list entry: gitleaks redacts the secrets it finds,
 and every line of output (file names, gitleaks' `File:` and `Fingerprint:` lines, e-mail addresses) has list entries
@@ -73,7 +74,8 @@ or every local ref when nothing has been pushed yet.
    `mise.toml` + `mise.lock` from base-repo-standard (they pin gitleaks); put `sh "$(git rev-parse --show-toplevel)/scripts/privacy-scan.sh" --staged`
    **first** in the existing pre-commit hook (or copy `assets/.githooks/pre-commit` if there is none);
    add the job in `assets/ci-privacy.yml`. With Husky or Lefthook, call the same two scripts from
-   their pre-commit and pre-push.
+   their pre-commit and pre-push. Add `assets/agents-public.md` as a section of the root `AGENTS.md`
+   (create the file if there is none), word for word: the audit looks for its heading.
 3. GitHub: `gh api -X PATCH repos/<owner>/<repo> --input -` with
    `{"security_and_analysis":{"secret_scanning":{"status":"enabled"},"secret_scanning_push_protection":{"status":"enabled"}}}`,
    `gh secret set PRIVACY_BLOCKLIST --repo <owner>/<repo> < ~/.config/privacy/blocklist.txt`,
