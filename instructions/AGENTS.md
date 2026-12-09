@@ -45,14 +45,19 @@ A new name is English from the start. An existing name in another language is re
 can also migrate what depends on it (stored data, links people hold); until then it stays whole: never translate half
 of a path.
 
-## A mechanism change carries its AGENTS.md
+## AGENTS.md holds only what the code can't tell
 
-When a change adds or alters something later work must keep in sync — a test that gates merges, a deploy flow, a CI
-job, a fixture or mock other code must extend, a convention — the nearest `AGENTS.md` covering it is part of the
-deliverable, in the same commit or PR: what exists and where, the rule a later change must obey ("a new agent needs a
-scenario in …"), and the command that proves it. A plan lists this as a step with the text to add; it is not
-documentation cleanup for afterwards. Do not restate what code or CI already says; name the file that decides. An
-`AGENTS.md` that still describes the old flow is a rule the next agent executes.
+Every session loads `AGENTS.md`, so each line costs attention on every task. A line belongs there only when the next
+agent can't learn it from the code, a test, CI or a tool's own error, or would spend real time rediscovering it each
+session: a decision made outside the repository, a place where the code misleads, a step that lives in someone's head.
+
+- When a change leaves something later work must keep in sync (a patched dependency, a fixture to extend, a deploy
+  step), put the note where the next agent meets it: the failing test's message, a comment beside the code, the CI
+  error.
+- A change that makes an existing `AGENTS.md` line false fixes or deletes that line in the same commit: a stale line is
+  a rule the next agent executes.
+- Anything else for `AGENTS.md` is a proposal: give the exact text in your reply or the pull request, and add it only
+  once the person you work with agrees. A plan lists it as a proposal, not as a step.
 
 ## Proposing solutions
 
