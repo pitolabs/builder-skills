@@ -48,8 +48,8 @@ Proof: `mise run check:workflows` and `bun test test/base-repo-standard.test.ts 
 checked with `sh scripts/check-load.sh "<its heading>"`). Nothing here may describe one machine; when a shared rule
 needs a machine's detail, it says "your machine's section" instead.
 
-It holds only what every agent needs in any repository on any machine (today: worktrees, English names, AGENTS.md
-kept with the mechanism, how to propose options), since every harness loads all of it into every session. A rule for
+It holds only what every agent needs in any repository on any machine (today: worktrees, English names, what goes in
+an AGENTS.md, how to propose options), since every harness loads all of it into every session. A rule for
 one kind of repository or task goes into the skill that covers it, or into that repository's `AGENTS.md`.
 
 Proof: `sh scripts/check-load.sh` on the machine.
