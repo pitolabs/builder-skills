@@ -12,13 +12,15 @@ open [Agent Skills](https://agentskills.io/specification) format, so any harness
 | [`python-repo-standard`](skills/python-repo-standard/SKILL.md) | the same for Python: uv, a pinned Ruff, the same hook guarantees, CI |
 | [`public-repo-standard`](skills/public-repo-standard/SKILL.md) | a repository that is public or about to be: hooks that refuse secrets and personal data before anything is pushed, GitHub push protection, a CI history scan, CodeQL, a `SECURITY.md` with private vulnerability reporting |
 | [`readme-standard`](skills/readme-standard/SKILL.md) | writing or rewriting a package's README: welcome first (banner, badges, pitch, features, a quick start that compiles), depth moved into `docs/`, neutral example names |
+| [`agents-md-standard`](skills/agents-md-standard/SKILL.md) | writing, checking or trimming a repository's AGENTS.md: what a line must pass, where a removed line goes, an audit for broken links and missing package scripts |
 | [`typst-pdf`](skills/typst-pdf/SKILL.md) | turning a Markdown report, proposal or contract into a print-quality PDF with a pinned Typst: cover, contents, header, "Página X de Y", hyphenated pt-BR text, tables |
 | [`capture-lessons`](skills/capture-lessons/SKILL.md) | harvesting lessons from a session and deciding where each belongs (AGENTS.md, a skill, an ADR, nowhere) |
 | [`write-skill`](skills/write-skill/SKILL.md) | writing, reviewing or fixing a skill |
 
-The four standards run an audit script (`scripts/audit.ts`, `scripts/audit.py`) that checks
+The four repository standards run an audit script (`scripts/audit.ts`, `scripts/audit.py`) that checks
 behaviour in a fresh copy of the repository, not file names: any hook manager or layout passes if
-it does the right thing. Their `assets/` are tested starting points for what fails.
+it does the right thing. Their `assets/` are tested starting points for what fails. `agents-md-standard`'s audit only
+reads the instruction files.
 
 ## Works in
 

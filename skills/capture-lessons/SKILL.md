@@ -1,7 +1,7 @@
 ---
 name: capture-lessons
 description: >-
-  Use ONLY when the user explicitly asks to harvest lessons from the current or a prior session, or to decide where an observed lesson belongs — `AGENTS.md`, an existing skill, a new skill, an ADR, or nowhere. Trigger phrases include "capture lessons", "lessons learned", "what did we learn", "add this to AGENTS.md", "document this for future agents", "should this lesson be a skill", "/capture-lessons". Written for an agent-heavy team: it distills the moments where an agent searched blind, took a wrong direction, or needed a developer correction into rules that stop the next agent paying the same cost, and retires guidance the session proved false. NEVER fires on its own at task completion or on "we're done". NOT for authoring or reviewing a skill already chosen as the destination, NOT for writing text the user already dictated (just edit the file), NOT for planning (ulw-plan), NOT for acting on PR review feedback, NOT for diagnosing a live failure (debugging).
+  Use ONLY when the user explicitly asks to harvest lessons from the current or a prior session, or to decide where an observed lesson belongs — `AGENTS.md`, an existing skill, a new skill, an ADR, or nowhere. Trigger phrases include "capture lessons", "lessons learned", "what did we learn", "add this to AGENTS.md", "document this for future agents", "should this lesson be a skill", "/capture-lessons". It distills the moments where an agent searched blind, took a wrong direction, or needed a developer correction into rules that stop the next agent paying the same cost, and retires guidance the session proved false. NEVER fires on its own at task completion or on "we're done". NOT for auditing or trimming a whole AGENTS.md (agents-md-standard), NOT for authoring or reviewing a skill already chosen as the destination, NOT for writing text the user already dictated (just edit the file), NOT for planning (ulw-plan), NOT for acting on PR review feedback, NOT for diagnosing a live failure (debugging).
 ---
 
 # Capture Lessons
@@ -131,6 +131,11 @@ Then compress: keep the **transferable rule**, discard the story.
 ## Step 4: Placement
 
 **Shape decides the destination.**
+
+First, a place the next agent meets the lesson without reading any instructions: a test, type or lint that fails on
+the mistake itself; else a comment where the change must pass (the constant a caller imports, the file a change has
+to touch). Only what no such place can hold goes on to the shapes below; agents-md-standard's "Where a removed line
+goes" has the full table.
 
 - "When X, always Y" / "don't assume X; Y owns it" → **`AGENTS.md`**.
 - "To do X: steps A, B, C, with branches and verification" → **a skill**.
