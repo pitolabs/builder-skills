@@ -5,8 +5,8 @@ description: >-
   'favor atualizar todo o repositório', 'update all dependencies', 'bump everything', 'run Renovate now',
   'refresh the lockfile', 'is anything outdated here'. Lists what Renovate would propose under the repository's
   renovate.json and the shared pitolabs/renovate-config presets (renovate --platform=local, no PR), applies what the
-  :automerge preset allows, asks about majors and re-pushed digests, refreshes lockfiles, runs the repository's checks
-  and pushes one commit per Renovate group, so CI runs once on the default branch instead of once per PR and rebase.
+  resolved group policy allows, asks before applying a group that needs approval, refreshes eligible lockfiles, and
+  runs the repository's checks. Pushes only when in scope, in one batch rather than one CI run per group and rebase.
   NOT for setting up Renovate or changing the presets (base-repo-standard), NOT for a vulnerability PR the hosted app
   opened (review and merge that PR), NOT for an upgrade a repository's own skill or AGENTS.md owns (that wins).
 ---
@@ -34,17 +34,14 @@ Policy still comes from the presets: what Renovate would group, hold back (`allo
    bun ~/.config/opencode/skills/update-dependencies/scripts/lookup.ts . --json   # full digests, to apply them
    ```
 
-   It runs Renovate on a copy of the committed `HEAD`, with `:security-only` dropped and the schedule lifted (the
-   request is the schedule); nothing else in the config changes. Each heading is one branch Renovate would open,
-   which is one commit here. The last heading, "held back", lists updates whose every new release is younger than
-   `minimumReleaseAge` (`pending` in the JSON): Renovate would not open them yet, so leave them and mention them.
-   "no updates" means nothing to do except the lockfile refresh (step 5).
-3. **Decide per update**, by the rules of [`automerge.json`](https://github.com/pitolabs/renovate-config/blob/main/automerge.json):
-   - minor, patch, pin and pinDigest updates, and digest updates of Docker images: apply them;
-   - majors, and digest updates of anything else (an action or release asset whose tag now points elsewhere: an
-     upstream re-push, the `upstream-repush` label): list them with their changelog link and ask. Apply only what the
-     person approves.
-   - When asked for one package or group only, apply just that.
+   It runs Renovate on a copy of the committed `HEAD`, without the hosted-only preset or calendar restriction.
+   JSON contains one object per resolved branch, with `decision`, approval flags, `automerge`, and `upgrades`.
+   If lookup fails or cannot read the resolved policy, stop; do not infer approval from the update type.
+3. **Decide per group**, using lookup's decision, not a rule of thumb based on semver:
+   - `apply`: apply the complete group if it is in scope.
+   - `approval`: show the group and ask before editing any member. A minor/patch group can require dashboard
+     approval even with `automerge: true`. Majors and `upstream-repush` groups also require review.
+   - `held`: report why and leave it alone. Do not split off an update from a group to bypass policy or scope.
 4. **Apply one Renovate group at a time**, then commit it (`Update <group or package>`, the updates listed in the
    body). How, per manager:
 
@@ -59,15 +56,19 @@ Policy still comes from the presets: what Renovate would group, hold back (`allo
    | anything else | the file the lookup names; Renovate's docs for that manager say what it reads |
 
    A version that the package manager's own age gate refuses (Bun: "blocked by minimum-release-age") is younger than
-   the repository allows: leave that update out and say so. Never add it to the excludes for a routine update.
-5. **Lockfile refresh** when asked to update everything or the lockfile: every `bun.lock` (`rm bun.lock && bun
-   install` in its directory; the `bunfig.toml` age gate holds back versions under three days), every `uv.lock`
-   (`uv lock --upgrade`). One commit, `Lock file maintenance`. Renovate never does this here any more.
+   the repository allows: leave the group out and say so. Never add it to the excludes for a routine update.
+5. **Lockfile refresh** when asked to update everything or the lockfile: use the resolved `lockFileMaintenance`
+   group's decision and its lockfile list. No group means no full refresh. In each listed project, regenerate
+   `bun.lock` with `rm bun.lock && bun install` (retaining `bunfig.toml`), `uv.lock` with `uv lock --upgrade`, or
+   `mise.lock` with the repo's platform list. This is separate from the lockfile changes required by step 4. Skip a
+   `bun.lock` whose directory has no `bunfig.toml` with `minimumReleaseAge`, and report the missing gate: a refresh there
+   would pull transitive versions younger than the policy.
 6. **Verify** with what the repository defines: its `AGENTS.md` proof commands, its package scripts (format check,
    typecheck, tests), `mise run check`, and any image build or smoke test its CI runs on pull requests (CI on the
    default branch is the last check, not the first). When one update breaks something: fix it if the fix is small and
-   clear, otherwise drop that update (revert it in its group's commit) and report it with the failure.
-7. **Push** after rebasing on the default branch, the way the repository takes changes: `git push origin
+   clear, otherwise drop the entire group and report the failure.
+7. **Push only if in scope.** For a local-only run, leave the verified commits in the worktree and report its path.
+   Otherwise rebase on the default branch and land changes the way the repository takes them: `git push origin
    <task>:<default>`, or a pull request where the default branch is protected (its `AGENTS.md` or README says). Then
    report what was applied, what was left out and why, and what waits for a decision.
 

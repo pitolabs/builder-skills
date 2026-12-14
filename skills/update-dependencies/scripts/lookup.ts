@@ -14,6 +14,7 @@
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { resolvedPlan } from "./plan";
 
 // renovate: datasource=npm depName=renovate
 const RENOVATE = "45.28.5";
@@ -49,6 +50,7 @@ try {
 		.map((p: string) => p.replace(/^local>/, "github>"))
 		.filter((p: string) => !/^github>pitolabs\/renovate-config:security-only$/.test(p));
 	config.schedule = ["at any time"];
+	config.logLevelRemap = [...(config.logLevelRemap ?? []), { matchMessage: "/^branches$/", newLogLevel: "debug" }];
 	writeFileSync(join(tmp, file), JSON.stringify(config, null, 2));
 	must(["git", "-c", "user.name=lookup", "-c", "user.email=lookup@example.com", "commit", "-qam", "lookup"], tmp);
 
@@ -80,81 +82,26 @@ try {
 		console.error(
 			`renovate: ${finished ? `result ${finished.result}` : run.err.trim().split("\n").slice(-5).join("\n")}`,
 		);
-		process.exit(1);
+		process.exitCode = 1;
+	} else {
+		const groups = resolvedPlan(lines.filter((line) => line.msg === "branches").map((line) => line.branches));
+		if (asJson) console.log(JSON.stringify(groups, null, 2));
+		else if (!groups.length) console.log("no updates");
+		else
+			for (const group of groups) {
+				console.log(`${group.branch} [${group.decision}]${group.reason ? `: ${group.reason}` : ""}`);
+				const rows = new Set<string>();
+				for (const u of group.upgrades) {
+					const [from, to] = [
+						[u.currentValue, u.currentDigest],
+						[u.newValue, u.newDigest],
+					].map(([value, digest]) => [value, digest?.slice(0, 19)].filter(Boolean).join("@"));
+					const change = u.dep ? `${u.dep} ${from} → ${u.newName ? `${u.newName} ` : ""}${to}` : u.lockFiles.join(", ");
+					rows.add(`  ${u.type.padEnd(19)} ${change}  (${u.manager}, ${u.file})`);
+				}
+				for (const row of rows) console.log(row);
+			}
 	}
-
-	type Update = {
-		branch: string;
-		type: string;
-		manager: string;
-		file: string;
-		datasource: string;
-		dep: string;
-		currentValue?: string;
-		currentDigest?: string;
-		newValue?: string;
-		newDigest?: string;
-		// every candidate release is younger than minimumReleaseAge: with internalChecksFilter "strict" (the preset)
-		// Renovate reports the newest anyway, flagged, and never opens its branch
-		pending: boolean;
-	};
-	const updates: Update[] = [];
-	const found = lines.find((l) => l.msg === "packageFiles with updates")?.config ?? {};
-	type LoggedFile = {
-		packageFile: string;
-		deps?: {
-			depName: string;
-			datasource: string;
-			currentValue?: string;
-			currentDigest?: string;
-			updates?: {
-				branchName: string;
-				updateType: string;
-				newValue?: string;
-				newDigest?: string;
-				pendingChecks?: boolean;
-			}[];
-		}[];
-	};
-	for (const [manager, files] of Object.entries(found) as [string, LoggedFile[]][])
-		for (const f of files)
-			for (const d of f.deps ?? [])
-				for (const u of d.updates ?? [])
-					updates.push({
-						branch: u.branchName,
-						manager,
-						file: f.packageFile,
-						datasource: d.datasource,
-						dep: d.depName,
-						currentValue: d.currentValue,
-						currentDigest: d.currentDigest,
-						newValue: u.newValue ?? d.currentValue,
-						// npm reports the tarball's integrity as newDigest: keep a digest only where the file pins one
-						newDigest: d.currentDigest || u.updateType === "pinDigest" ? u.newDigest : undefined,
-						type: u.updateType,
-						pending: u.pendingChecks === true,
-					});
-	if (asJson) console.log(JSON.stringify(updates, null, 2));
-	else if (!updates.length) console.log("no updates");
-	else
-		for (const [heading, group] of [
-			...[...new Set(updates.filter((u) => !u.pending).map((u) => u.branch))]
-				.sort()
-				.map((branch) => [branch, updates.filter((u) => !u.pending && u.branch === branch)] as const),
-			["held back: younger than minimumReleaseAge (not to apply)", updates.filter((u) => u.pending)] as const,
-		]) {
-			if (!group.length) continue;
-			console.log(heading);
-			// a Dockerfile with several stages on one image reports the same update once per stage
-			const rows = group.map((u) => {
-				const [from, to] = [
-					[u.currentValue, u.currentDigest],
-					[u.newValue, u.newDigest],
-				].map(([value, digest]) => [value, digest?.slice(0, 19)].filter(Boolean).join("@"));
-				return `  ${u.type.padEnd(8)} ${u.dep} ${from} → ${to}  (${u.manager}, ${u.file})`;
-			});
-			for (const row of new Set(rows)) console.log(row);
-		}
 } finally {
 	rmSync(tmp, { recursive: true, force: true });
 }
