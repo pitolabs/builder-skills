@@ -1,6 +1,7 @@
 #!/usr/bin/env bun
 // Audits any repository, whatever its language and visibility, against the builder-skills base standard: Renovate on
-// the shared pitolabs/renovate-config preset plus its automerge preset (CI must run the tests on pull requests), Dependabot
+// the shared pitolabs/renovate-config preset plus its automerge preset (CI must run the tests on pull requests) and,
+// last, its security-only preset (the hosted app opens vulnerability fixes only), Dependabot
 // alerts, workflows with read-only permissions and SHA-pinned actions, the mise-pinned check tools (gitleaks,
 // jactionlint, zizmor, shellcheck, osv-scanner) with a committed mise.lock and a CI job that runs them, a gitleaks
 // pre-commit hook, and baselines that expire. Checks behaviour too: the `mise run check:*` tasks must pass on a fresh
@@ -269,6 +270,29 @@ else
 		"automerge needs tests on pull requests: no workflow with a pull_request trigger runs a test step",
 		"run the repository's tests in CI on pull_request",
 	);
+
+// The hosted app opens vulnerability fixes only; routine updates are applied on request (update-dependencies). Last in
+// extends, and nothing in the repository's own config may turn an update or the lockfile refresh back on.
+const SECURITY_ONLY = `${PRESET}:security-only`;
+const reenables =
+	(Array.isArray(renovate?.packageRules) && (renovate.packageRules as Table[]).some((r) => r.enabled === true)) ||
+	table(renovate?.lockFileMaintenance).enabled === true;
+if (!renovate) add("renovate.security-only", "fail", "no parsable renovate.json", "copy assets/renovate.json");
+else if (extendsList.at(-1) !== SECURITY_ONLY)
+	add(
+		"renovate.security-only",
+		"fail",
+		`${renovateFile} does not extend ${SECURITY_ONLY} last: the hosted app opens routine update PRs, each paying CI`,
+		`make "${SECURITY_ONLY}" the last entry of "extends"`,
+	);
+else if (reenables)
+	add(
+		"renovate.security-only",
+		"fail",
+		`${renovateFile} turns updates back on (a packageRule with "enabled": true, or lockFileMaintenance.enabled)`,
+		"remove it: routine updates are applied on request (update-dependencies)",
+	);
+else add("renovate.security-only", "pass", `${SECURITY_ONLY}: the hosted app opens vulnerability fixes only`);
 
 if (!workflowFiles.length)
 	add(

@@ -185,8 +185,8 @@ if (looseOther.length)
 	);
 
 // --- release age ----------------------------------------------------------------------------------------------------
-// Renovate's lockfile refresh deletes bun.lock, runs `bun install` where it was and merges itself on green CI, with no
-// age gate of its own: Bun's minimumReleaseAge is what keeps hours-old versions, transitive ones included, out. Bun
+// A lockfile refresh deletes bun.lock and runs `bun install` where it was (update-dependencies), with no age gate of
+// its own: Bun's minimumReleaseAge is what keeps hours-old versions, transitive ones included, out. Bun
 // reads only the bunfig.toml of the directory it runs in, so every bun.lock needs one next to it. Only a number of
 // seconds counts: a duration string is "Invalid Bunfig" before Bun 1.4.5, and the audit does not install nested
 // projects, so a string it misread would pass here and break or skip the gate there.

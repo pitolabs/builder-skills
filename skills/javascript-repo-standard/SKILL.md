@@ -21,7 +21,7 @@ worked on the same way. The script checks it; this file says how to read the res
 |---|---|
 | **Bun** is the package manager: `bun.lock` committed, `"packageManager": "bun@x.y.z"`, no other lockfile, CI installs with `bun install --frozen-lockfile` | one tool, fast installs, a lockfile everyone and CI share |
 | Exact versions (`bunfig.toml`: `[install] exact = true`) | the same Biome, TypeScript and turbo on every machine |
-| New npm versions wait 3 days (`bunfig.toml`: `[install] minimumReleaseAge = 259200`), with a `bunfig.toml` next to every `bun.lock` | Renovate's lockfile refresh deletes `bun.lock`, runs `bun install` and merges itself with no age gate of its own: without this, versions a few hours old, transitive ones included, reach the default branch unreviewed. The 3 days give a malicious or broken release time to be found and pulled, as Renovate's own npm hold does for direct updates. Bun reads only the `bunfig.toml` where it runs, so a project in `infra/` with its own `bun.lock` needs its own |
+| New npm versions wait 3 days (`bunfig.toml`: `[install] minimumReleaseAge = 259200`), with a `bunfig.toml` next to every `bun.lock` | A lockfile refresh (update-dependencies: `rm bun.lock && bun install`) has no age gate of its own: without this, versions a few hours old, transitive ones included, reach the default branch unreviewed. The 3 days give a malicious or broken release time to be found and pulled, as Renovate's own npm hold does for direct updates. Bun reads only the `bunfig.toml` where it runs, so a project in `infra/` with its own `bun.lock` needs its own |
 | **Biome** formats and lints, run only through `scripts/biome.sh` | `bunx`/`npx biome` download an unrelated npm package named `biome`; `npm exec`, a bare `biome` and `bun run biome` fall back to whatever Biome is on PATH, at another version |
 | A pre-commit hook, turned on by `bun install` | staged files are committed formatted |
 | The hook never commits an unstaged edit | a formatter that re-stages a whole file commits what you had not staged (cases `AM`, `MM`, `RM`) |
@@ -89,8 +89,8 @@ internal dependencies as `"workspace:*"`.
   `prepare` (`"prepare": "husky"`, `"prepare": "lefthook install"`).
 - A repository that ships Biome configs as templates must exclude them (`"!skills/*/assets"`),
   or Biome stops with "Found a nested root configuration".
-- A published package with an `engines.node` floor: Renovate's `node` major PR moves CI's only Node and `@types/node`
-  to the newest, so CI stops testing the floor and the types accept APIs that break consumers on it. Close it; import
+- A published package with an `engines.node` floor: a `node` major update moves CI's only Node and `@types/node`
+  to the newest, so CI stops testing the floor and the types accept APIs that break consumers on it. Decline it; import
   the built entry points on a Node matrix (the floor exactly, the current LTS, the newest) and cap `@types/node` at the
   floor's major with an `allowedVersions` rule in `renovate.json`.
 - `minimumReleaseAge` blocks a version younger than the gate even when asked for exactly ("blocked by

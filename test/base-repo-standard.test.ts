@@ -164,6 +164,36 @@ describe("base-repo-standard audit", () => {
 		expect(check(stale, "renovate.automerge")?.detail).toContain("no longer exists");
 	});
 
+	test("security-only must come last, and the repository may not turn updates back on", () => {
+		expect(
+			check(
+				audit(() => {}, false),
+				"renovate.security-only",
+			)?.status,
+		).toBe("pass");
+		// Last, so no preset listed after it can turn an update back on.
+		const early = audit((dir) => write(dir, "renovate.json", extending("security-only", "automerge")), false);
+		expect(check(early, "renovate.security-only")?.status).toBe("fail");
+		const missing = audit((dir) => write(dir, "renovate.json", extending("automerge")), false);
+		expect(check(missing, "renovate.security-only")?.detail).toContain("does not extend");
+		// A repository rule after the presets re-enables what security-only turned off.
+		for (const own of [
+			{ packageRules: [{ matchPackageNames: ["react"], enabled: true }] },
+			{ lockFileMaintenance: { enabled: true } },
+		]) {
+			const back = audit(
+				(dir) =>
+					write(
+						dir,
+						"renovate.json",
+						JSON.stringify({ ...JSON.parse(extending("automerge", "security-only")), ...own }),
+					),
+				false,
+			);
+			expect(check(back, "renovate.security-only")?.status).toBe("fail");
+		}
+	});
+
 	test("an action pinned by tag fails, a SHA-pinned one passes", () => {
 		const r = audit(
 			(dir) =>
