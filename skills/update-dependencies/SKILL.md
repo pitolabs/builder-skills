@@ -36,7 +36,9 @@ Policy still comes from the presets: what Renovate would group, hold back (`allo
 
    It runs Renovate on a copy of the committed `HEAD`, with `:security-only` dropped and the schedule lifted (the
    request is the schedule); nothing else in the config changes. Each heading is one branch Renovate would open,
-   which is one commit here. "no updates" means nothing to do except the lockfile refresh (step 5).
+   which is one commit here. The last heading, "held back", lists updates whose every new release is younger than
+   `minimumReleaseAge` (`pending` in the JSON): Renovate would not open them yet, so leave them and mention them.
+   "no updates" means nothing to do except the lockfile refresh (step 5).
 3. **Decide per update**, by the rules of [`automerge.json`](https://github.com/pitolabs/renovate-config/blob/main/automerge.json):
    - minor, patch, pin and pinDigest updates, and digest updates of Docker images: apply them;
    - majors, and digest updates of anything else (an action or release asset whose tag now points elsewhere: an

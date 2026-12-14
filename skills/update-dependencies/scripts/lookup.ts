@@ -94,6 +94,9 @@ try {
 		currentDigest?: string;
 		newValue?: string;
 		newDigest?: string;
+		// every candidate release is younger than minimumReleaseAge: with internalChecksFilter "strict" (the preset)
+		// Renovate reports the newest anyway, flagged, and never opens its branch
+		pending: boolean;
 	};
 	const updates: Update[] = [];
 	const found = lines.find((l) => l.msg === "packageFiles with updates")?.config ?? {};
@@ -104,7 +107,13 @@ try {
 			datasource: string;
 			currentValue?: string;
 			currentDigest?: string;
-			updates?: { branchName: string; updateType: string; newValue?: string; newDigest?: string }[];
+			updates?: {
+				branchName: string;
+				updateType: string;
+				newValue?: string;
+				newDigest?: string;
+				pendingChecks?: boolean;
+			}[];
 		}[];
 	};
 	for (const [manager, files] of Object.entries(found) as [string, LoggedFile[]][])
@@ -123,22 +132,27 @@ try {
 						// npm reports the tarball's integrity as newDigest: keep a digest only where the file pins one
 						newDigest: d.currentDigest || u.updateType === "pinDigest" ? u.newDigest : undefined,
 						type: u.updateType,
+						pending: u.pendingChecks === true,
 					});
 	if (asJson) console.log(JSON.stringify(updates, null, 2));
 	else if (!updates.length) console.log("no updates");
 	else
-		for (const branch of [...new Set(updates.map((u) => u.branch))].sort()) {
-			console.log(branch);
+		for (const [heading, group] of [
+			...[...new Set(updates.filter((u) => !u.pending).map((u) => u.branch))]
+				.sort()
+				.map((branch) => [branch, updates.filter((u) => !u.pending && u.branch === branch)] as const),
+			["held back: younger than minimumReleaseAge (not to apply)", updates.filter((u) => u.pending)] as const,
+		]) {
+			if (!group.length) continue;
+			console.log(heading);
 			// a Dockerfile with several stages on one image reports the same update once per stage
-			const rows = updates
-				.filter((x) => x.branch === branch)
-				.map((u) => {
-					const [from, to] = [
-						[u.currentValue, u.currentDigest],
-						[u.newValue, u.newDigest],
-					].map(([value, digest]) => [value, digest?.slice(0, 19)].filter(Boolean).join("@"));
-					return `  ${u.type.padEnd(8)} ${u.dep} ${from} → ${to}  (${u.manager}, ${u.file})`;
-				});
+			const rows = group.map((u) => {
+				const [from, to] = [
+					[u.currentValue, u.currentDigest],
+					[u.newValue, u.newDigest],
+				].map(([value, digest]) => [value, digest?.slice(0, 19)].filter(Boolean).join("@"));
+				return `  ${u.type.padEnd(8)} ${u.dep} ${from} → ${to}  (${u.manager}, ${u.file})`;
+			});
 			for (const row of new Set(rows)) console.log(row);
 		}
 } finally {
