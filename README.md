@@ -14,6 +14,7 @@ open [Agent Skills](https://agentskills.io/specification) format, so any harness
 | [`public-repo-standard`](skills/public-repo-standard/SKILL.md) | a repository that is public or about to be: hooks that refuse secrets and personal data before anything is pushed, GitHub push protection, a CI history scan, CodeQL, a `SECURITY.md` with private vulnerability reporting |
 | [`readme-standard`](skills/readme-standard/SKILL.md) | writing or rewriting a package's README: welcome first (banner, badges, pitch, features, a quick start that compiles), depth moved into `docs/`, neutral example names |
 | [`agents-md-standard`](skills/agents-md-standard/SKILL.md) | writing, checking or trimming a repository's AGENTS.md: what a line must pass, where a removed line goes, an audit for broken links and missing package scripts |
+| [`agent-prompt-standard`](skills/agent-prompt-standard/SKILL.md) | writing, trimming or migrating an agent's system prompt: a lean core with a map of its knowledge base, task steps and changing facts in the base, hard rules in code, checked on real requests before and after |
 | [`typst-pdf`](skills/typst-pdf/SKILL.md) | turning a Markdown report, proposal or contract into a print-quality PDF with a pinned Typst: cover, contents, header, "Página X de Y", hyphenated pt-BR text, tables |
 | [`capture-lessons`](skills/capture-lessons/SKILL.md) | harvesting lessons from a session and deciding where each belongs (AGENTS.md, a skill, an ADR, nowhere) |
 | [`write-skill`](skills/write-skill/SKILL.md) | writing, reviewing or fixing a skill |
