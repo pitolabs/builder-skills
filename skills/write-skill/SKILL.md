@@ -11,7 +11,8 @@ description: >-
   .skill packaging. Do NOT use to decide where an observed lesson belongs — AGENTS.md,
   an existing skill, a new skill, or nowhere — or to write an AGENTS.md rule (that is
   capture-lessons); nor for OpenCode's own config such as agents, MCP servers or
-  permissions (the built-in opencode skill).
+  permissions (the built-in opencode skill); nor for an agent's system prompt
+  (agent-prompt-standard).
 ---
 
 # Write a skill

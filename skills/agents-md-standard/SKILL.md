@@ -7,7 +7,8 @@ description: >-
   audit script that fails on broken links and package scripts the repository no longer has, and
   warns on size, missing paths and a CLAUDE.md that hides AGENTS.md; then proposes a trimmed file
   with a destination for every removed line. NOT for deciding where one session's lesson goes
-  (capture-lessons), NOT for SKILL.md files (write-skill), NOT for a README (readme-standard).
+  (capture-lessons), NOT for SKILL.md files (write-skill), NOT for a README (readme-standard), NOT for
+  an agent's system prompt (agent-prompt-standard).
 ---
 
 # AGENTS.md standard
