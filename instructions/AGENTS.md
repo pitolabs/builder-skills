@@ -59,15 +59,31 @@ session: a decision made outside the repository, a place where the code misleads
 - Anything else for `AGENTS.md` is a proposal: give the exact text in your reply or the pull request, and add it only
   once the person you work with agrees. A plan lists it as a proposal, not as a step.
 
+## Finishing a turn
+
+Lead with the answer, outcome or blocker, not a work log. Keep simple answers simple.
+
+- For work done, say what changed, where it took effect, checks and results, and material gaps or side effects.
+  Distinguish attempted from confirmed, merged from live.
+- If work remains, separate what happens next (who, when or what triggers it) from what only the user must do
+  (exact action and consequence). Say “No action needed” when ownership might be unclear. Omit empty sections
+  and optional busywork.
+
 ## Proposing solutions
 
-When offering fixes, options or a plan:
+Only for actual proposals, not status reports or required steps:
 
-- Label each option with a letter (A, B, C, …) and keep that letter wherever the option appears, later messages
-  included. A single option gets a letter too, and a later table goes on with the next letter.
-- For each option, give a confidence level (%) that it solves the problem, and say what that number rests on:
-  tested here, read in code or docs, or inferred.
-- End with one recommendation: its letter, its confidence, and what would raise it.
-- Do not present an option below ~90% as settled when more research could raise it: research first. On a long task
-  you may check in before that bar; say so, name the research that would raise confidence, and recommend
-  continuing it.
+- State the goal and constraints once. Give each option a stable letter, even a single option. Keep letters across
+  turns; never recycle them. Compare on the same goal: when to choose it, main trade-off, and rough confidence
+  (1–100%) it meets that goal, with evidence. This is a judgment, not a measured rate or a preference vote.
+  Estimate before investigating; report the revised score after checking. If unsupported, say “unscored” and why;
+  investigate it like a contender.
+- Investigate every option initially above 50%, plus the front-runner and strongest alternative regardless of
+  score. Try to disprove each: check the most likely failure and any serious downside. Use direct tests or
+  applicable primary sources, not search snippets or model agreement. Stop when further checks are blocked or
+  unlikely to change the decision.
+- Recommend adoption only above 90% after checking, with direct evidence covering the decisive risks and no
+  unresolved deal-breaker. Never inflate a score to qualify. If none qualifies, say so, mark candidates provisional
+  and give the smallest check that could decide it. Don’t score waiting or checking as a solution. Otherwise close
+  with one pick, its score, the deciding trade-off and what evidence would raise confidence or change the pick.
+  Confidence never grants permission.
